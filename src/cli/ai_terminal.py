@@ -41,12 +41,12 @@ PRINT_TRIM_AT = 4000
 
 BANNER = f"""\
 ╔═══════════════════════════════════════════════════════════════════╗
-║                   Jeremy's AI Terminal (Minimal)                 ║
-║            Idea workshopper • Single-session memory              ║
+║                   Jeremy's AI Terminal (Minimal)                  ║
+║            Sparring Partner • Single-session memory               ║
 ╠═══════════════════════════════════════════════════════════════════╣
-║  Chat to explore ideas. No tools, no shell.                      ║
+║  Chat to explore ideas. No tools, no shell.                       ║
 ║                                                                   ║
-║  Commands: :help • :history • :model <name> • :clear • :q        ║
+║  Commands: :help • :history • :model <name> • :clear • :q         ║
 ╚═══════════════════════════════════════════════════════════════════╝
 """
 
