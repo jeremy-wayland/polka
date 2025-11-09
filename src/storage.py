@@ -24,8 +24,10 @@ Safety & Privacy
 Configuration
 -------------
 Environment variables:
-    OBSIDIAN_VAULT_PATH  (optional; if missing, Obsidian sync skipped)
-    TOPIC_MODEL          (optional model name for LLM classification)
+    OBSIDIAN_VAULT_PATH     (optional; if missing, Obsidian sync skipped)
+    TOPIC_MODEL             (optional model name for LLM classification)
+    EMBED_SUMMARY_LIMIT     (optional; max chars for summary embeddings, default 4096)
+    EMBED_TOPIC_LIMIT       (optional; max chars for topic embeddings, default 128)
 
 Usage
 -----
@@ -34,7 +36,8 @@ Usage
 
 Developer Notes
 ---------------
-- Keep logic deterministic where possible; LLM output is trimmed & validated.
+- Keep logic deterministic where possible; LLM output is validated but not truncated for storage.
+- Embedding input is capped to avoid model limits; full text stored in Neo4j and Obsidian.
 - Avoid expanding prompt length in `AGENTS.md`; this file only references KB behavior.
 - Extend schema cautiously; prefer existing labels & relationships.
 """
@@ -107,19 +110,53 @@ class ObsidianSync:
 
         self.embedding_model = embedding_model
 
-    def generate_embedding(self, text: str) -> Optional[List[float]]:
+        # embedding input limits to avoid model overhead
+        self.embed_summary_limit = int(
+            os.environ.get("EMBED_SUMMARY_LIMIT", 4096)
+        )
+        self.embed_topic_limit = int(os.environ.get("EMBED_TOPIC_LIMIT", 128))
+
+    def _truncate_for_embedding(self, text: str, limit: int) -> str:
+        """
+        Safely truncate text for embedding generation.
+
+        Args:
+            text: Text to truncate
+            limit: Maximum character limit
+
+        Returns:
+            Truncated text
+        """
+        if len(text) <= limit:
+            return text
+        # Find last space before limit to avoid cutting mid-word
+        truncated = text[:limit]
+        last_space = truncated.rfind(" ")
+        if last_space > limit * 0.8:  # Only use space if it's not too far back
+            truncated = truncated[:last_space]
+        return truncated + "…"
+
+    def generate_embedding(
+        self, text: str, limit: Optional[int] = None
+    ) -> Optional[List[float]]:
         """
         Generate embedding for text using the embedding model.
 
         Args:
             text: Text to embed
+            limit: Optional character limit (defaults to summary limit)
 
         Returns:
             List of floats representing the embedding, or None if failed
         """
         try:
+            # Apply embedding-specific truncation
+            if limit is None:
+                limit = self.embed_summary_limit
+            embedding_text = self._truncate_for_embedding(text, limit)
+
             response = ollama.embeddings(
-                model=self.embedding_model, prompt=text
+                model=self.embedding_model, prompt=embedding_text
             )
             return response.get("embedding")
         except Exception:
@@ -194,13 +231,14 @@ class ObsidianSync:
         Summarize the conversation via LLM with bullet summary + abstract.
 
         Falls back to heuristic summary when Ollama is unavailable.
+        Note: max_length parameter is kept for backward compatibility but ignored.
 
         Args:
             messages: List of message dictionaries
-            max_length: Maximum length of the summary
+            max_length: Deprecated - no longer used for truncation
 
         Returns:
-            Generated summary string
+            Generated summary string (full length)
         """
         try:
             system = (
@@ -229,24 +267,27 @@ class ObsidianSync:
             try:
                 data = json.loads(txt)
             except Exception:
-                # if the model didn't return JSON, wrap it
-                data = {"abstract": (txt or "")[:max_length], "bullets": []}
+                # if the model didn't return JSON, wrap it as abstract
+                data = {
+                    "abstract": txt or "Failed to parse summary",
+                    "bullets": [],
+                }
             abstract = (data.get("abstract") or "").strip()
             bullets = data.get("bullets") or []
             summary_str = abstract + (
                 "\n- " + "\n- ".join(bullets) if bullets else ""
             )
-            return summary_str[:max_length]
+            return summary_str
         except Exception:
-            # heuristic fallback
+            # heuristic fallback - no truncation
             user_messages = [m for m in messages if m.get("role") == "user"]
             if not user_messages:
                 return "No user messages in this session"
-            first_msg = user_messages[0]["content"][:120]
-            last_msg = user_messages[-1]["content"][:120]
+            first_msg = user_messages[0]["content"]
+            last_msg = user_messages[-1]["content"]
             turns = len(user_messages)
-            summary = f"Session with {turns} user turns. First: {first_msg}... Last: {last_msg}..."
-            return summary[:max_length]
+            summary = f"Session with {turns} user turns.\n\nFirst message: {first_msg}\n\nLast message: {last_msg}"
+            return summary
 
     def classify_topics(self, messages: List[Dict]) -> List[Tuple[str, float]]:
         """
@@ -346,7 +387,10 @@ class ObsidianSync:
                     {
                         "name": n,
                         "confidence": c,
-                        "embedding": self.generate_embedding(n) or [],
+                        "embedding": self.generate_embedding(
+                            n, self.embed_topic_limit
+                        )
+                        or [],
                     }
                     for n, c in topics
                 ],
@@ -400,7 +444,8 @@ topics: {", ".join(topic_names)}
 {chr(10).join(f"- {name}" for name, _ in topics)}
 """
 
-            # Write to file
+            # Write to file - obsidian_vault_path is guaranteed to exist from __init__
+            assert self.obsidian_vault_path is not None
             file_path = os.path.join(
                 self.obsidian_vault_path, f"{session_data['session_id']}.md"
             )
