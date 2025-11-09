@@ -1,4 +1,60 @@
-# Local Ollama + Neo4j Chat Memory Setup Guide
+# Polka: Personal Ollama Knowledge Acquisition
+
+> Local Ollama chatbot with Neo4j-backed memory to build a private, persistent personal knowledge base — all on your machine.
+
+Start building your own knowledge-base via locally run models.
+
+## Features
+
+🤖 Local Ollama model integration (no API keys needed)
+🧠 Persistent chat memory with Neo4j graph database
+📊 Automatic session summarization and topic classification
+🔍 Vector embeddings for semantic search
+📝 Optional Obsidian vault synchronization
+🔒 Complete privacy - all data stays local
+⚡ Fast terminal interface for quick brainstorming
+
+## Quick Start
+
+```bash
+# 1) Install prerequisites
+brew install neo4j            # macOS
+neo4j start                   # start Neo4j locally
+
+# 2) Set up Python env and deps
+python -m venv venv
+source venv/bin/activate
+pip install ollama neo4j
+
+# 3) Pull an Ollama model and start the server
+ollama serve                  # keep running in a background terminal
+ollama pull qwen2:0.5b        # or llama3.2:3b / deepseek-r1:7b
+
+# 4) Initialize Neo4j schema (in browser or cypher-shell)
+# Neo4j Browser: open http://localhost:7474 and run the contents of schema.cypher
+# Or via CLI:
+# cypher-shell -u neo4j -p password < schema.cypher
+
+# 5) Start chatting with memory
+python main.py qwen2:0.5b
+```
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Prerequisites](#prerequisites)
+- [Setup Steps](#setup-steps)
+- [Chat Commands](#chat-commands)
+- [Example Workflow](#example-workflow)
+- [Neo4j Querying](#neo4j-querying)
+- [Optional: Obsidian Integration for Long-Term Storage](#optional-obsidian-integration-for-long-term-storage)
+- [Troubleshooting](#troubleshooting)
+- [Performance Tips](#performance-tips)
+- [Database Maintenance](#database-maintenance)
+- [Advanced: Custom System Prompts](#advanced-custom-system-prompts)
+- [Architecture Overview](#architecture-overview)
+- [Knowledge Base & Neo4j Graph](#knowledge-base--neo4j-graph)
+- [Support & Resources](#support--resources)
 
 ## Overview
 
@@ -67,7 +123,7 @@ ollama pull mxbai-embed-large:latest
 Open Neo4j Browser at `http://localhost:7474`:
 
 1. Login with `neo4j` / `password` (or your configured password)
-2. Copy the entire content of `neo4j_schema.cypher`
+2. Copy the entire content of `schema.cypher`
 3. Paste it into the browser and click the play button to run all queries
 
 This creates:
