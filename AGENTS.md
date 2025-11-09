@@ -1,6 +1,6 @@
 # Agent Instructions
 
-These instructions are automatically loaded by `main.py` and injected as an initial system prompt (alongside any `--system` prompt you pass). Keep this file concise; it is truncated at ~3000 characters.
+These instructions are automatically loaded by the AI Terminal (`polka`) and injected as an initial system prompt. Keep this file concise; it is truncated at ~3000 characters.
 
 ## Purpose
 
@@ -33,7 +33,7 @@ Long-term summaries and topic classification are computed only at session end fo
 
 ## Commands (User Facing)
 
-Inside chat: `/help`, `/exit`, `/history`, `/sessions`, `/load <id>`, `/summary`, `/export`.
+Inside terminal: `:help`, `:q`, `:history`, `:model <name>`, `:clear`.
 
 ## Style Preferences
 
