@@ -6,13 +6,13 @@ Start building your own knowledge-base via locally run models.
 
 ## Features
 
-🤖 Local Ollama model integration (no API keys needed)
-🧠 Persistent chat memory with Neo4j graph database
-📊 Automatic session summarization and topic classification
-🔍 Vector embeddings for semantic search
-📝 Optional Obsidian vault synchronization
-🔒 Complete privacy - all data stays local
-⚡ Fast terminal interface for quick brainstorming
+- 🤖 Local Ollama model integration (no API keys needed)
+- 🧠 Persistent chat memory with Neo4j graph database
+- 📊 Automatic session summarization and topic classification
+- 🔍 Vector embeddings for semantic search
+- 📝 Optional Obsidian vault synchronization
+- 🔒 Complete privacy - all data stays local
+- ⚡ Fast macOS terminal interface for quick brainstorming
 
 ## Quick Start
 
@@ -35,8 +35,13 @@ ollama pull qwen2:0.5b        # or llama3.2:3b / deepseek-r1:7b
 # Or via CLI:
 # cypher-shell -u neo4j -p password < schema.cypher
 
-# 5) Start chatting with memory
-python main.py qwen2:0.5b
+# 5) Start the AI Terminal (macOS)
+# Option A: Run module directly (no install)
+python -m polka.cli.ai_terminal --model qwen2:0.5b
+
+# Option B: Install and use the console script
+pip install -e .
+polka --model qwen2:0.5b
 ```
 
 ## Table of Contents
@@ -44,14 +49,13 @@ python main.py qwen2:0.5b
 - [Overview](#overview)
 - [Prerequisites](#prerequisites)
 - [Setup Steps](#setup-steps)
-- [Chat Commands](#chat-commands)
+- [Terminal Commands](#terminal-commands)
 - [Example Workflow](#example-workflow)
 - [Neo4j Querying](#neo4j-querying)
 - [Optional: Obsidian Integration for Long-Term Storage](#optional-obsidian-integration-for-long-term-storage)
 - [Troubleshooting](#troubleshooting)
 - [Performance Tips](#performance-tips)
 - [Database Maintenance](#database-maintenance)
-- [Advanced: Custom System Prompts](#advanced-custom-system-prompts)
 - [Architecture Overview](#architecture-overview)
 - [Knowledge Base & Neo4j Graph](#knowledge-base--neo4j-graph)
 - [Support & Resources](#support--resources)
@@ -60,12 +64,12 @@ python main.py qwen2:0.5b
 
 This guide helps you set up an interactive Ollama chat system with **persistent memory in Neo4j** and optional **Obsidian integration** for long-term storage—all running locally without Docker.
 
-The `main.py` script works like `ollama run <model>` but automatically saves your conversations to Neo4j, so you can:
+The AI Terminal (`polka/cli/ai_terminal.py`, exposed as the `polka` command) automatically saves your conversations to Neo4j, so you get:
 
-- Resume previous conversations anytime
+- Automatic session persistence in Neo4j
 - Search across all past chats
 - Export conversations as JSON
-- Optionally sync to Obsidian for archival
+- Optional Obsidian sync for archival
 
 ## Prerequisites
 
@@ -155,38 +159,30 @@ ollama list
 ### Step 3: Start Chatting with Memory
 
 ```bash
-# New session
-python main.py deepseek-r1:7b
+# Run directly (no install)
+python -m polka.cli.ai_terminal --model deepseek-r1:7b
 
-# Resume a previous session
-python main.py deepseek-r1:7b session_20250108_120000_abc12345
-
-# With a system prompt
-python main.py deepseek-r1:7b --system "You are a Python expert"
-
-# Skip Obsidian sync
-python main.py deepseek-r1:7b --no-obsidian
+# Or use the installed console script
+polka --model deepseek-r1:7b
 ```
 
-## Chat Commands
+## Terminal Commands
 
-Once in a chat session, you can use these commands:
+Inside the AI Terminal, use these meta commands:
 
-| Command      | Purpose                               |
-| ------------ | ------------------------------------- |
-| `/exit`      | Exit the chat                         |
-| `/help`      | Show all commands                     |
-| `/history`   | View entire conversation history      |
-| `/sessions`  | List recent sessions (last 10)        |
-| `/load <id>` | Resume a specific session             |
-| `/summary`   | Show statistics about current session |
-| `/export`    | Export current session to JSON        |
+| Command       | Purpose                                |
+| ------------- | -------------------------------------- |
+| `:help`       | Show all meta commands                 |
+| `:q`          | Quit terminal                          |
+| `:history`    | Show this run's conversation           |
+| `:model NAME` | Switch to a different Ollama model     |
+| `:clear`      | Clear conversation memory for this run |
 
 ## Example Workflow
 
 ```bash
 # Start new chat with Deepseek
-python main.py deepseek-r1:7b
+polka --model deepseek-r1:7b
 
 You: What are the best practices for async Python?
 Assistant: [response saved automatically to Neo4j]
@@ -194,20 +190,14 @@ Assistant: [response saved automatically to Neo4j]
 You: Can you give me an example?
 Assistant: [response saved automatically]
 
-You: /history
+You: :history
 # Shows all messages in this session
 
-You: /summary
-# Shows statistics like total messages, avg length, etc.
+You: :q
+# On exit, the terminal generates a concise summary and topics.
 
-You: /exit
-# Session ID is printed: session_20250108_143022_f7a3c1d2
-
-# Later, resume same session:
-python main.py deepseek-r1:7b session_20250108_143022_f7a3c1d2
-
-You: What was your first suggestion?
-Assistant: [Can see conversation history from before!]
+# On start, the session ID is displayed (e.g., session_20250108_143022_f7a3c1d2).
+# Sessions are stored in Neo4j; the terminal focuses on the current run only.
 ```
 
 ## Neo4j Querying
@@ -270,10 +260,10 @@ export OBSIDIAN_VAULT_PATH="/path/to/your/obsidian/vault"
 
 ```bash
 # Sync all sessions to Obsidian
-python src/storage.py
+python -m polka.storage
 
 # Sync a specific session
-python src/storage.py session_20250108_143022_f7a3c1d2
+python -m polka.storage session_20250108_143022_f7a3c1d2
 ```
 
 Each session creates a markdown file in your vault (e.g., `session_20250108_143022_f7a3c1d2.md`) with:
@@ -314,13 +304,13 @@ neo4j status
 # Go to http://localhost:7474
 
 # Check credentials (default: neo4j / password)
-# Edit NEO4J_PASSWORD in main.py if changed
+# Set env var NEO4J_PASSWORD if changed
 ```
 
 ### Messages not saving
 
 1. Verify Neo4j schema was created (check in browser)
-2. Make sure Neo4j credentials are correct in `main.py`
+2. Make sure Neo4j credentials are set via env vars (`NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`)
 3. Check for errors in Neo4j logs
 
 ### Obsidian sync failing
@@ -366,31 +356,18 @@ RETURN s.id, s.created_at, m.role, m.content, m.timestamp
 ORDER BY m.timestamp
 ```
 
-## Advanced: Custom System Prompts
+## Models
 
-Create role-specific chat profiles:
-
-```bash
-# Python expert mode
-python main.py deepseek-r1:7b --system "You are an expert Python programmer with 10+ years experience. Provide detailed, production-ready code examples."
-
-# Writing coach mode
-python main.py deepseek-r1:7b --system "You are a professional writing coach specializing in technical writing. Help improve clarity and conciseness."
-
-# Research assistant mode
-python main.py deepseek-r1:7b --system "You are a research assistant helping with academic literature review and synthesis."
-```
-
-Each maintains separate chat history, so you can switch between roles and contexts.
+Switch models at any time using `:model NAME` (e.g., `qwen2:0.5b`, `llama3.2:3b`, `deepseek-r1:7b`).
 
 ## Architecture Overview
 
 ```
 ┌─────────────────────────────────────┐
-│  chat_memory.py (CLI Interface)     │
-│  - Interactive chat loop            │
-│  - Command parsing                  │
-│  - Session management               │
+│  ai_terminal.py (CLI Interface)     │
+│  - Minimal ideation REPL            │
+│  - Meta commands (:help, :model)    │
+│  - Session end summary + topics     │
 └────────────┬────────────────────────┘
              │
     ┌────────┴────────┐
@@ -405,7 +382,7 @@ Each maintains separate chat history, so you can switch between roles and contex
     Saved/Retrieved
 
 Optional:
-    Neo4j ──► src/storage.py ──► Obsidian (Long-term archive)
+  Neo4j ──► polka/storage.py ──► Obsidian (Long-term markdown archive)
 ```
 
 ## Knowledge Base & Neo4j Graph
@@ -460,8 +437,9 @@ Failure Modes to Avoid
 
 Implementation Notes
 
-- Behavior guidance is injected from `AGENTS.md` (kept concise to fit the system prompt).
-- Post-processing (summary, topics, optional Obsidian sync) is implemented in `src/storage.py`.
+- Behavior guidance can be client-defined; the AI Terminal uses an internal prompt optimized for ideation.
+- Session summary and topics are generated at exit by `TerminalMemory`.
+- Optional Obsidian sync is implemented in `polka/storage.py`.
 - See `schema.cypher` for indices and canonical labels/relationships.
 
 ## Support & Resources
