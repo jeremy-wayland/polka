@@ -2,7 +2,7 @@
 
 cd "$(dirname "$0")"
 
-uv run -m src.cli.ai_terminal "$@"
+uv run -m polka.cli.ai_terminal "$@"
 
 # Sync storage if 
-uv run -m src.storage
+uv run -m polka.storage
