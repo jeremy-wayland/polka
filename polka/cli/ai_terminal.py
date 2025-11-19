@@ -63,20 +63,32 @@ SYSTEM_PROMPT = (
 
 
 def _load_agents_instructions(max_chars: int = 3000) -> Optional[str]:
-    """Read `AGENTS.md` from repository root, truncated for safety.
+    """Read `USER.md` and `AGENTS.md` from repo root, truncated.
 
     Args:
-        max_chars: Maximum number of characters to include from file.
+        max_chars: Maximum number of characters to include from combined files.
 
     Returns:
-        File content or None if not found or unreadable.
+        Combined content or None if neither file is found or readable.
     """
     root = Path(__file__).resolve().parents[2]
     agents_path = root / "AGENTS.md"
+    about_me_path = root / "USER.md"
     try:
-        if not agents_path.exists():
+        parts: list[str] = []
+
+        # Prefer USER context first if available
+        if about_me_path.exists():
+            parts.append(about_me_path.read_text(encoding="utf-8"))
+
+        # Include agent instructions if available
+        if agents_path.exists():
+            parts.append(agents_path.read_text(encoding="utf-8"))
+
+        if not parts:
             return None
-        text = agents_path.read_text(encoding="utf-8")
+
+        text = "\n\n".join(parts)
         if len(text) > max_chars:
             text = text[: max_chars - 3] + "..."
         return text

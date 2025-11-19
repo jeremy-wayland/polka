@@ -64,6 +64,11 @@ brew install neo4j
 neo4j start
 ```
 
+## Context
+
+- AGENTS.md: High‑level agent behavior and guidelines that are injected into the system prompt at startup. Keep it concise; only the first ~3000 characters are used.
+- USER.md (optional): Your personal context (bio, goals, preferences, notes). This file is .gitignored and not committed; it’s merged before AGENTS.md when building the system prompt so your personal info can tailor responses locally.
+
 ## Usage
 
 Inside the terminal:
